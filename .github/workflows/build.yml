@@ -116,6 +116,18 @@ jobs:
         run: |
           set -e
 
+          echo "=== Fixing file line endings ==="
+
+          sudo apt-get install -y dos2unix
+
+          dos2unix control
+          dos2unix Makefile
+          dos2unix Tweak.xm
+          dos2unix FakeCall6.plist
+
+          echo "=== Checking control ==="
+          file control
+
           echo "=== Cleaning previous build ==="
           make clean || true
 
@@ -134,10 +146,7 @@ jobs:
             exit 1
           fi
 
-          echo "=== Package information ==="
           dpkg-deb --info "$DEB"
-
-          echo "=== Package contents ==="
           dpkg-deb --contents "$DEB"
 
           echo "BUILD SUCCESSFUL"
