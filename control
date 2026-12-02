@@ -1,0 +1,9 @@
+Package: com.uralmash.fakecall6
+Name: FakeCall6
+Depends: mobilesubstrate, libactivator
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Native iOS 6 fake incoming call with custom ringtone and voice
+Maintainer: dinocampy
+Author: dinocampy
+Section: Tweaks
