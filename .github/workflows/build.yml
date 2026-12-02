@@ -9,9 +9,7 @@ steps:
 - uses: actions/checkout@v4
 
 - name: Install dependencies
-run: |
-sudo apt-get update
-sudo apt-get install -y fakeroot dpkg-dev git curl unzip clang lld
+run: sudo apt-get update && sudo apt-get install -y fakeroot dpkg-dev git curl unzip clang lld
 
 - name: Setup Theos and iOS SDK
 run: |
@@ -27,8 +25,7 @@ curl -L https://github.com -o ~/theos/lib/libactivator.dylib
 - name: Compile DEB
 env:
 THEOS: /home/runner/theos
-run: |
-make package FINALPACKAGE=1
+run: make package FINALPACKAGE=1
 
 - name: Upload DEB Artifact
 uses: actions/upload-artifact@v4
