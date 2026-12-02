@@ -6,7 +6,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y ca-certificates fakeroot dpkg-dev git curl unzip clang lld libncurses6 && sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5
+        run: |
+          sudo apt-get update && sudo apt-get install -y ca-certificates fakeroot dpkg-dev git curl unzip clang lld
+          UB="http://security.ubuntu"
+          curl -fsSL "${UB}.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.1_amd64.deb" -o /tmp/libtinfo5.deb
+          sudo dpkg -i /tmp/libtinfo5.deb
       - name: Setup Theos
         run: |
           GH="https://github"
