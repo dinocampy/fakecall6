@@ -12,10 +12,9 @@ jobs:
           GH="https://github"
           RAW="https://raw.githubusercontent"
           git clone --recursive "${GH}.com/theos/theos.git" /home/runner/theos
+          git clone --depth 1 "${GH}.com/xybp888/iOS-SDKs.git" /tmp/sdks
           mkdir -p /home/runner/theos/sdks
-          curl -fsSL "${GH}.com/theos/sdks/archive/refs/heads/main.zip" -o sdks.zip
-          unzip -q sdks.zip
-          cp -r sdks-main/iPhoneOS9.3.sdk /home/runner/theos/sdks/
+          cp -r /tmp/sdks/iPhoneOS9.3.sdk /home/runner/theos/sdks/
           mkdir -p /home/runner/theos/include/libactivator
           curl -fsSL "${RAW}.com/rpetrich/libactivator/master/libactivator.h" -o /home/runner/theos/include/libactivator/libactivator.h
       - name: Compile DEB
