@@ -19,7 +19,9 @@ jobs:
       - name: Install dependencies
         run: |
           set -e
+
           sudo apt-get update
+
           sudo apt-get install -y \
             build-essential \
             fakeroot \
@@ -68,39 +70,82 @@ jobs:
             "$RAW/rpetrich/libactivator/master/libactivator.h" \
             -o /home/runner/theos/include/libactivator/libactivator.h
 
-          echo "=== Checking SDK ==="
-          test -d /home/runner/theos/sdks/iPhoneOS9.3.sdk
+          echo "THEOS=/home/runner/theos" >> "$GITHUB_ENV"
 
-          echo "=== Checking compiler ==="
-          CLANG=/home/runner/theos/toolchain/linux/iphone/bin/clang
+      - name: Diagnose SDK and linker
+        run: |
+          set -e
+
+          echo "========== COMPILER =========="
+
+          CLANG="$THEOS/toolchain/linux/iphone/bin/clang"
+
           test -x "$CLANG"
           "$CLANG" --version
 
-          echo "=== Checking ARMv7 support ==="
-          "$CLANG" --target=armv7-apple-ios6.0 \
+          echo "========== ARMv7 TARGET =========="
+
+          "$CLANG" \
+            --target=armv7-apple-ios6.0 \
             -fsyntax-only -x c /dev/null
 
-          echo "THEOS=/home/runner/theos" >> "$GITHUB_ENV"
+          echo "ARMv7 target OK"
+
+          echo "========== SDK =========="
+
+          SDK="$THEOS/sdks/iPhoneOS9.3.sdk"
+
+          test -d "$SDK"
+
+          find "$SDK" \
+            \( -name 'liblaunch.dylib' \
+            -o -name 'liblaunch.tbd' \) \
+            -print
+
+          echo "========== THEOS LIBRARIES =========="
+
+          find "$THEOS/vendor/lib" \
+            \( -name '*oldabi*' \
+            -o -name '*root*' \) \
+            -print
+
+          echo "========== MAKEFILE =========="
+
+          cat Makefile
+
+          echo "========== CONTROL =========="
+
+          cat control
 
       - name: Build DEB
         run: |
           set -e
 
-          echo "=== Building FakeCall6 ==="
+          echo "========== BUILDING FAKECALL6 =========="
+
           make package FINALPACKAGE=1
 
-          echo "=== Checking package ==="
-          DEB=$(find packages -maxdepth 1 -name '*.deb' -print -quit)
+          echo "========== CHECKING DEB =========="
+
+          DEB=$(find packages \
+            -maxdepth 1 \
+            -name '*.deb' \
+            -print -quit)
 
           if [ -z "$DEB" ]; then
             echo "ERROR: DEB package was not generated!"
             exit 1
           fi
 
+          echo "Package: $DEB"
+
           dpkg-deb --info "$DEB"
+
+          echo "========== PACKAGE CONTENTS =========="
+
           dpkg-deb --contents "$DEB"
 
-          echo "Successfully built: $DEB"
+          echo "BUILD SUCCESSFUL"
 
       - name: Upload DEB Artifact
         uses: actions/upload-artifact@v4
