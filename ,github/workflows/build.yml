@@ -1,0 +1,37 @@
+name: Build FakeCall6 DEB
+
+on: [push, workflow_dispatch]
+
+jobs:
+build:
+runs-on: ubuntu-latest
+steps:
+- uses: actions/checkout@v4
+
+- name: Install dependencies
+run: |
+sudo apt-get update
+sudo apt-get install -y fakeroot dpkg-dev git curl unzip clang lld
+
+- name: Setup Theos and iOS SDK
+run: |
+git clone --recursive https://github.com ~/theos
+mkdir -p ~/theos/sdks
+curl -L https://github.com -o sdks.zip
+unzip -q sdks.zip
+cp -r sdks-master/iPhoneOS9.3.sdk ~/theos/sdks/
+mkdir -p ~/theos/include/libactivator
+curl -L https://githubusercontent.com -o ~/theos/include/libactivator/libactivator.h
+curl -L https://github.com -o ~/theos/lib/libactivator.dylib
+
+- name: Compile DEB
+env:
+THEOS: /home/runner/theos
+run: |
+make package FINALPACKAGE=1
+
+- name: Upload DEB Artifact
+uses: actions/upload-artifact@v4
+with:
+name: FakeCall6-deb
+path: packages/*.deb
