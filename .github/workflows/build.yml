@@ -18,6 +18,7 @@ jobs:
 
       - name: Install dependencies
         run: |
+          set -e
           sudo apt-get update
           sudo apt-get install -y \
             build-essential \
@@ -67,17 +68,28 @@ jobs:
             "$RAW/rpetrich/libactivator/master/libactivator.h" \
             -o /home/runner/theos/include/libactivator/libactivator.h
 
+          echo "=== Checking SDK ==="
           test -d /home/runner/theos/sdks/iPhoneOS9.3.sdk
+
+          echo "=== Checking compiler ==="
+          CLANG=/home/runner/theos/toolchain/linux/iphone/bin/clang
+          test -x "$CLANG"
+          "$CLANG" --version
+
+          echo "=== Checking ARMv7 support ==="
+          "$CLANG" --target=armv7-apple-ios6.0 \
+            -fsyntax-only -x c /dev/null
 
           echo "THEOS=/home/runner/theos" >> "$GITHUB_ENV"
 
       - name: Build DEB
         run: |
           set -e
+
+          echo "=== Building FakeCall6 ==="
           make package FINALPACKAGE=1
 
-          mkdir -p packages
-
+          echo "=== Checking package ==="
           DEB=$(find packages -maxdepth 1 -name '*.deb' -print -quit)
 
           if [ -z "$DEB" ]; then
@@ -85,8 +97,10 @@ jobs:
             exit 1
           fi
 
-          echo "Successfully built: $DEB"
           dpkg-deb --info "$DEB"
+          dpkg-deb --contents "$DEB"
+
+          echo "Successfully built: $DEB"
 
       - name: Upload DEB Artifact
         uses: actions/upload-artifact@v4
