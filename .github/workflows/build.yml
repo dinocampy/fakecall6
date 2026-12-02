@@ -19,9 +19,7 @@ jobs:
       - name: Install dependencies
         run: |
           set -e
-
           sudo apt-get update
-
           sudo apt-get install -y \
             build-essential \
             fakeroot \
@@ -72,60 +70,59 @@ jobs:
 
           echo "THEOS=/home/runner/theos" >> "$GITHUB_ENV"
 
-      - name: Diagnose SDK and linker
+      - name: Fix missing liblaunch SDK stub
+        run: |
+          set -euo pipefail
+
+          SDK="$THEOS/sdks/iPhoneOS9.3.sdk"
+          DEST="$SDK/usr/lib/system/liblaunch.tbd"
+
+          mkdir -p "$SDK/usr/lib/system"
+
+          if [ ! -f "$DEST" ]; then
+            curl -fsSL --retry 3 \
+              "https://raw.githubusercontent.com/theos/sdks/master/iPhoneOS10.3.sdk/usr/lib/system/liblaunch.tbd" \
+              -o "$DEST"
+          fi
+
+          echo "=== liblaunch.tbd installed ==="
+          head -n 10 "$DEST"
+
+          test -s "$DEST"
+
+      - name: Check compiler and SDK
         run: |
           set -e
 
-          echo "========== COMPILER =========="
-
           CLANG="$THEOS/toolchain/linux/iphone/bin/clang"
 
-          test -x "$CLANG"
+          echo "=== Compiler ==="
           "$CLANG" --version
 
-          echo "========== ARMv7 TARGET =========="
-
+          echo "=== ARMv7 target ==="
           "$CLANG" \
             --target=armv7-apple-ios6.0 \
             -fsyntax-only -x c /dev/null
 
-          echo "ARMv7 target OK"
+          echo "=== SDK ==="
+          test -d "$THEOS/sdks/iPhoneOS9.3.sdk"
 
-          echo "========== SDK =========="
+          echo "=== liblaunch ==="
+          test -s "$THEOS/sdks/iPhoneOS9.3.sdk/usr/lib/system/liblaunch.tbd"
 
-          SDK="$THEOS/sdks/iPhoneOS9.3.sdk"
-
-          test -d "$SDK"
-
-          find "$SDK" \
-            \( -name 'liblaunch.dylib' \
-            -o -name 'liblaunch.tbd' \) \
-            -print
-
-          echo "========== THEOS LIBRARIES =========="
-
-          find "$THEOS/vendor/lib" \
-            \( -name '*oldabi*' \
-            -o -name '*root*' \) \
-            -print
-
-          echo "========== MAKEFILE =========="
-
-          cat Makefile
-
-          echo "========== CONTROL =========="
-
-          cat control
+          echo "All checks passed"
 
       - name: Build DEB
         run: |
           set -e
 
-          echo "========== BUILDING FAKECALL6 =========="
+          echo "=== Cleaning previous build ==="
+          make clean || true
 
+          echo "=== Building FakeCall6 ==="
           make package FINALPACKAGE=1
 
-          echo "========== CHECKING DEB =========="
+          echo "=== Checking DEB ==="
 
           DEB=$(find packages \
             -maxdepth 1 \
@@ -137,12 +134,10 @@ jobs:
             exit 1
           fi
 
-          echo "Package: $DEB"
-
+          echo "=== Package information ==="
           dpkg-deb --info "$DEB"
 
-          echo "========== PACKAGE CONTENTS =========="
-
+          echo "=== Package contents ==="
           dpkg-deb --contents "$DEB"
 
           echo "BUILD SUCCESSFUL"
