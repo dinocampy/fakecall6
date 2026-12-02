@@ -6,16 +6,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y ca-certificates fakeroot dpkg-dev git curl unzip clang lld
+        run: sudo apt-get update && sudo apt-get install -y ca-certificates fakeroot dpkg-dev git curl unzip clang lld libncurses6 && sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5
       - name: Setup Theos
         run: |
           GH="https://github"
           RAW="https://raw.githubusercontent"
           git clone --recursive "${GH}.com/theos/theos.git" /home/runner/theos
           mkdir -p /home/runner/theos/toolchain/linux/iphone
-          curl -fsSL "${GH}.com/sbingner/llvm-project/releases/download/v10.0.0-1/linux-ios-arm64e-clang-toolchain.tar.lzma" -o tc.tar.lzma || curl -fsSL "${GH}.com/ProcursusTeam/Procursus/raw/main/dist/ios-toolchain-linux.tar.gz" -o tc.tar.gz
-          if [ -f tc.tar.lzma ]; then tar --lzma -xf tc.tar.lzma -C /home/runner/theos/toolchain/linux/iphone --strip-components=1; fi
-          if [ ! -f /home/runner/theos/toolchain/linux/iphone/bin/clang ]; then mkdir -p /home/runner/theos/toolchain/linux/iphone/bin && ln -s /usr/bin/clang /home/runner/theos/toolchain/linux/iphone/bin/clang && ln -s /usr/bin/clang++ /home/runner/theos/toolchain/linux/iphone/bin/clang++ && ln -s /usr/bin/ld.lld /home/runner/theos/toolchain/linux/iphone/bin/ld; fi
+          curl -fsSL "${GH}.com/sbingner/llvm-project/releases/download/v10.0.0-1/linux-ios-arm64e-clang-toolchain.tar.lzma" -o tc.tar.lzma
+          tar --lzma -xf tc.tar.lzma -C /home/runner/theos/toolchain/linux/iphone --strip-components=1
           git clone --depth 1 "${GH}.com/xybp888/iOS-SDKs.git" /tmp/sdks
           mkdir -p /home/runner/theos/sdks
           cp -r /tmp/sdks/iPhoneOS9.3.sdk /home/runner/theos/sdks/
