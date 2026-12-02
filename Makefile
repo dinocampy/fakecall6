@@ -6,6 +6,6 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = FakeCall6
 FakeCall6_FILES = Tweak.xm
 FakeCall6_FRAMEWORKS = UIKit Foundation AVFoundation AudioToolbox CoreGraphics
-FakeCall6_LIBRARIES = activator
+FakeCall6_LDFLAGS = -undefined dynamic_lookup
 
 include $(THEOS_MAKE_PATH)/tweak.mk
