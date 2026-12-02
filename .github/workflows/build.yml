@@ -1,35 +1,97 @@
+
 name: Build FakeCall6 DEB
-on: [push, workflow_dispatch]
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Install dependencies
         run: |
-          sudo apt-get update && sudo apt-get install -y ca-certificates fakeroot dpkg-dev git curl unzip clang lld
-          UB="http://security.ubuntu"
-          curl -fsSL "${UB}.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.1_amd64.deb" -o /tmp/libtinfo5.deb
-          sudo dpkg -i /tmp/libtinfo5.deb
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            fakeroot \
+            dpkg-dev \
+            git \
+            curl \
+            unzip \
+            xz-utils \
+            perl \
+            python3 \
+            libtinfo5
+
       - name: Setup Theos
         run: |
-          GH="https://github"
-          RAW="https://raw.githubusercontent"
-          git clone --recursive "${GH}.com/theos/theos.git" /home/runner/theos
+          set -e
+
+          GH="https://github.com"
+          RAW="https://raw.githubusercontent.com"
+
+          git clone --recursive \
+            "$GH/theos/theos.git" \
+            /home/runner/theos
+
           mkdir -p /home/runner/theos/toolchain/linux/iphone
-          curl -fsSL "${GH}.com/sbingner/llvm-project/releases/download/v10.0.0-1/linux-ios-arm64e-clang-toolchain.tar.lzma" -o tc.tar.lzma
-          tar --lzma -xf tc.tar.lzma -C /home/runner/theos/toolchain/linux/iphone --strip-components=1
-          git clone --depth 1 "${GH}.com/xybp888/iOS-SDKs.git" /tmp/sdks
+
+          curl -fL \
+            "$GH/sbingner/llvm-project/releases/download/v10.0.0-1/linux-ios-arm64e-clang-toolchain.tar.lzma" \
+            -o /tmp/tc.tar.lzma
+
+          tar --lzma -xf /tmp/tc.tar.lzma \
+            -C /home/runner/theos/toolchain/linux/iphone \
+            --strip-components=1
+
+          git clone --depth 1 \
+            "$GH/xybp888/iOS-SDKs.git" \
+            /tmp/sdks
+
           mkdir -p /home/runner/theos/sdks
-          cp -r /tmp/sdks/iPhoneOS9.3.sdk /home/runner/theos/sdks/
+
+          cp -r /tmp/sdks/iPhoneOS9.3.sdk \
+            /home/runner/theos/sdks/
+
           mkdir -p /home/runner/theos/include/libactivator
-          curl -fsSL "${RAW}.com/rpetrich/libactivator/master/libactivator.h" -o /home/runner/theos/include/libactivator/libactivator.h
-      - name: Compile DEB
-        env:
-          THEOS: /home/runner/theos
-        run: make package FINALPACKAGE=1
+
+          curl -fL \
+            "$RAW/rpetrich/libactivator/master/libactivator.h" \
+            -o /home/runner/theos/include/libactivator/libactivator.h
+
+          test -d /home/runner/theos/sdks/iPhoneOS9.3.sdk
+
+          echo "THEOS=/home/runner/theos" >> "$GITHUB_ENV"
+
+      - name: Build DEB
+        run: |
+          set -e
+          make package FINALPACKAGE=1
+
+          mkdir -p packages
+
+          DEB=$(find packages -maxdepth 1 -name '*.deb' -print -quit)
+
+          if [ -z "$DEB" ]; then
+            echo "ERROR: DEB package was not generated!"
+            exit 1
+          fi
+
+          echo "Successfully built: $DEB"
+          dpkg-deb --info "$DEB"
+
       - name: Upload DEB Artifact
         uses: actions/upload-artifact@v4
         with:
           name: FakeCall6-deb
           path: packages/*.deb
+          if-no-files-found: error
+          retention-days: 14
