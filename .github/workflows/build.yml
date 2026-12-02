@@ -9,14 +9,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ca-certificates fakeroot dpkg-dev git curl unzip clang lld
       - name: Setup Theos
         run: |
-          git clone --recursive https://github.com /home/runner/theos
+          GH="https://github"
+          RAW="https://raw.githubusercontent"
+          git clone --recursive "${GH}.com/theos/theos.git" /home/runner/theos
           mkdir -p /home/runner/theos/sdks
-          curl -fsSL https://github.com -o sdks.zip
+          curl -fsSL "${GH}.com/theos/sdks/archive/refs/heads/master.zip" -o sdks.zip
           unzip -q sdks.zip
           cp -r sdks-master/iPhoneOS9.3.sdk /home/runner/theos/sdks/
           mkdir -p /home/runner/theos/include/libactivator
-          curl -fsSL https://githubusercontent.com -o /home/runner/theos/include/libactivator/libactivator.h
-          curl -fsSL https://github.com -o /home/runner/theos/lib/libactivator.dylib
+          curl -fsSL "${RAW}.com/rpetrich/libactivator/master/libactivator.h" -o /home/runner/theos/include/libactivator/libactivator.h
+          curl -fsSL "${GH}.com/rpetrich/libactivator/raw/master/libactivator.dylib" -o /home/runner/theos/lib/libactivator.dylib
       - name: Compile DEB
         env:
           THEOS: /home/runner/theos
